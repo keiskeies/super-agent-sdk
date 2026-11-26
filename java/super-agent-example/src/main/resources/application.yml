@@ -1,0 +1,285 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: super-agent-example
+
+super-agent:
+  enabled: true
+  schema-version: 1.1
+  name: test-platform-agent
+  default-entry-agent: supervisor
+
+  models:
+    default:
+      provider: mock
+      source: none
+      id: mock-default
+      sampling:
+        temperature: 0.2
+        top-p: 0.3
+        max-output-tokens: 2048
+      capabilities:
+        tool-calling: true
+        streaming: true
+        thinking-levels: ["off", low, medium, high]
+    fast:
+      extend: default
+      id: mock-fast
+      capabilities:
+        thinking-levels: ["off", low]
+    deep:
+      extend: default
+      id: mock-deep
+      capabilities:
+        thinking-levels: [medium, high]
+
+  model-selection:
+    default: default
+    allow-request-override: true
+    options: [default, fast, deep]
+
+  thinking:
+    default: medium
+    allow-request-override: true
+    options: ["off", low, medium, high]
+
+  authorization:
+    default: controlled
+    allow-request-override: true
+    modes:
+      read-only:
+        description: 只允许只读工具
+      controlled:
+        description: 写操作需要审批
+      auto-approved:
+        description: 演示环境预授权写操作
+
+  agents:
+    supervisor:
+      description: 测试平台主 Agent
+      is-entry: true
+      prompt:
+        mode: extend
+        content: |
+          你是测试平台主 Agent。将 API 测试委派给 api-agent，将 UI 测试委派给 ui-agent，
+          汇总结果后调用 case-list-create。不得编造工具结果。
+      subagents: [api-agent, ui-agent]
+      powers: [case-list-create]
+      tools:
+        allow: [power:case-list-create, agent:api-agent, agent:ui-agent]
+      limits:
+        max-steps: 12
+        timeout: 120s
+        max-output-tokens: 2048
+      context:
+        mode: isolated
+        memory-scope: [project]
+
+  subagents:
+    api-agent:
+      description: API 测试模块子 Agent
+      model: inherit
+      prompt:
+        mode: replace
+        content: 你是 API 测试专家。使用 api-create 创建接口测试并返回结构化结果。
+      powers: [api-create]
+      tools:
+        allow: [power:api-create]
+        deny: [agent:*, mcp:*]
+      limits:
+        max-steps: 6
+        timeout: 60s
+        max-output-tokens: 1024
+      context:
+        mode: isolated
+        memory-scope: [project]
+      output-schema:
+        type: object
+        required: [created, summary, artifacts]
+        properties:
+          created:
+            type: boolean
+          summary:
+            type: string
+          artifacts:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+
+    ui-agent:
+      description: UI 测试模块子 Agent
+      model: inherit
+      prompt:
+        mode: replace
+        content: 你是 UI 测试专家。使用 ui-create 创建页面元素测试并返回结构化结果。
+      powers: [ui-create]
+      tools:
+        allow: [power:ui-create]
+        deny: [agent:*, mcp:*]
+      limits:
+        max-steps: 6
+        timeout: 60s
+        max-output-tokens: 1024
+      context:
+        mode: isolated
+        memory-scope: [project]
+      output-schema:
+        type: object
+        required: [created, summary, artifacts]
+        properties:
+          created:
+            type: boolean
+          summary:
+            type: string
+          artifacts:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+
+  powers:
+    api-create:
+      description: 创建 API 测试定义
+      input-schema:
+        type: object
+        additionalProperties: false
+        required: [project-id, name]
+        properties:
+          project-id:
+            type: string
+          name:
+            type: string
+      handler:
+        type: bean
+        bean: apiCreatePowerHandler
+      policy:
+        side-effect: write
+        idempotent: true
+        approval: inherit
+        compensation: manual
+        retry: on-transient
+        timeout: 20s
+
+    ui-create:
+      description: 创建 UI 元素测试定义
+      input-schema:
+        type: object
+        additionalProperties: false
+        required: [project-id, name, page-url, selector]
+        properties:
+          project-id:
+            type: string
+          name:
+            type: string
+          page-url:
+            type: string
+          selector:
+            type: string
+      handler:
+        type: bean
+        bean: uiCreatePowerHandler
+      policy:
+        side-effect: write
+        idempotent: false
+        approval: inherit
+        compensation: manual
+        retry: never
+        timeout: 20s
+
+    case-list-create:
+      description: 汇总创建测试流程
+      input-schema:
+        type: object
+        additionalProperties: false
+        required: [project-id, api-list, ui-list]
+        properties:
+          project-id:
+            type: string
+          api-list:
+            type: array
+            items:
+              type: object
+          ui-list:
+            type: array
+            items:
+              type: object
+      handler:
+        type: bean
+        bean: caseListCreatePowerHandler
+      policy:
+        side-effect: write
+        idempotent: true
+        approval: inherit
+        compensation: manual
+        retry: on-transient
+        timeout: 20s
+
+  runtime:
+    max-steps: 32
+    timeout: 180s
+    max-parallel-tool-calls: 3
+    max-delegation-depth: 2
+    idempotency-retention: 24h
+    tool-outcome-reconciliation-timeout: 5m
+
+  storage:
+    type: memory
+    namespace: super_agent
+    initialize-schema: true
+
+  security:
+    permissions:
+      default: allow
+      rules:
+        - match:
+            tools: [agent:api-agent, agent:ui-agent]
+          effect: allow
+    approval:
+      timeout: 60s
+      on-timeout: deny
+
+  initialization:
+    precedence: [defaults, config, local-storage, query, parent]
+    context:
+      - id: projectId
+        label: 项目
+        type: string
+        payload-key: project_id
+        storage-key: host.global.projectId
+        default: P100
+    preferences:
+      theme:
+        storage-key: host.global.theme
+        default: dark
+      model:
+        storage-key: super-agent.preferences.model
+        default: default
+      thinking:
+        storage-key: super-agent.preferences.thinking
+        default: medium
+      authorization:
+        storage-key: super-agent.preferences.authorization
+        default: controlled
+    query:
+      context:
+        project_id: projectId
+      preferences:
+        model: model
+        thinking: thinking
+        authorization: authorization
+        theme: theme
+
+  api:
+    enabled: true
+    base-path: /api/super-agent
+    stream: sse
+    web:
+      enabled: true
+      path: /super-agent/ui
+      allowed-origins: []
+      embed-token-ttl: 2m
+      upload-max-size: 10MB
+      features: [chat, tools, approvals, artifacts, attachments]

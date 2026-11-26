@@ -1,0 +1,79 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: super-agent-cloud-example
+  config:
+    import: "optional:configserver:"
+  cloud:
+    discovery:
+      client:
+        simple:
+          instances:
+            model-service:
+              - uri: http://127.0.0.1:18081
+
+super-agent:
+  enabled: true
+  schema-version: 1.1
+  name: spring-cloud-agent
+  default-entry-agent: supervisor
+  models:
+    default:
+      provider: openai-compatible
+      source: inline
+      id: configured-model
+      base-url: lb://model-service/v1
+      api-key:
+        provider: env
+        key: SUPER_AGENT_MODEL_API_KEY
+      capabilities:
+        tool-calling: true
+        streaming: true
+        thinking-levels: ["off", low, medium, high]
+  model-selection:
+    default: default
+    allow-request-override: false
+    options: [default]
+  thinking:
+    default: medium
+    allow-request-override: true
+    options: ["off", low, medium, high]
+  authorization:
+    default: controlled
+    allow-request-override: false
+    modes:
+      controlled:
+        description: Default policy
+  agents:
+    supervisor:
+      description: Spring Cloud model endpoint example
+      is-entry: true
+      prompt:
+        mode: replace
+        content: Reply concisely.
+      limits:
+        max-steps: 4
+        timeout: 30s
+        max-output-tokens: 256
+  runtime:
+    max-steps: 8
+    timeout: 60s
+  security:
+    network:
+      allow-hosts: [127.0.0.1]
+      allowed-ports: ["${MODEL_PORT:18081}"]
+      allow-http: true
+      deny-private-networks: false
+  storage:
+    type: memory
+    namespace: super_agent_cloud
+    initialize-schema: true
+  api:
+    enabled: true
+    base-path: /api/super-agent
+    stream: sse
+    web:
+      enabled: true
+      path: /super-agent/ui

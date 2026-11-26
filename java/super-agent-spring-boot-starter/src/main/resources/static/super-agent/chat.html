@@ -1,0 +1,1713 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Super Agent Chat</title>
+  <style>
+    :root {
+      --bg: #0b100d;
+      --sidebar: #101713;
+      --panel: #131c17;
+      --panel-2: #17231c;
+      --hover: #1c2a22;
+      --border: #26372d;
+      --border-soft: #1d2b23;
+      --text: #e7efe9;
+      --muted: #91a398;
+      --faint: #66786c;
+      --accent: #56d889;
+      --accent-strong: #77e7a2;
+      --accent-soft: rgba(86, 216, 137, .11);
+      --danger: #f08080;
+      --warning: #e5b966;
+      --blue: #7db7f3;
+      --shadow: 0 18px 60px rgba(0, 0, 0, .3);
+      --radius: 14px;
+      --sidebar-width: 244px;
+    }
+    html[data-theme="light"] {
+      --bg: #f5f8f5;
+      --sidebar: #edf3ee;
+      --panel: #ffffff;
+      --panel-2: #f3f7f4;
+      --hover: #e7f0ea;
+      --border: #d5e2d9;
+      --border-soft: #e1ebe5;
+      --text: #17231b;
+      --muted: #617367;
+      --faint: #849388;
+      --accent: #168a4c;
+      --accent-strong: #08713c;
+      --accent-soft: rgba(22, 138, 76, .09);
+      --danger: #bd3e3e;
+      --warning: #996b12;
+      --blue: #2f6fae;
+      --shadow: 0 18px 60px rgba(31, 61, 42, .14);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, textarea, input, select { font: inherit; }
+    button { color: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; }
+    .app { display: flex; width: 100%; height: 100%; min-height: 0; }
+    .sidebar {
+      width: var(--sidebar-width);
+      flex: 0 0 var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 18px 14px 14px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border-soft);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border-radius: 10px; color: #062611; background: var(--accent);
+      box-shadow: 0 0 24px rgba(86, 216, 137, .12);
+    }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
+    .brand-sub { color: var(--faint); font-size: 11px; margin-top: -3px; }
+    .new-chat, .session-item, .icon-button, .soft-button, .send-button, .stop-button,
+    .approval-button, .suggestion, .mode-button, .attachment-chip button {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+    .new-chat {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; min-height: 40px; border-radius: 10px; color: var(--text);
+      background: var(--accent-soft); border-color: rgba(86, 216, 137, .22); font-weight: 600;
+    }
+    .new-chat:hover { background: rgba(86, 216, 137, .17); border-color: rgba(86, 216, 137, .4); }
+    .section-label {
+      padding: 22px 9px 8px; color: var(--faint); font-size: 11px;
+      font-weight: 700; letter-spacing: .11em; text-transform: uppercase;
+    }
+    .session-list { overflow: auto; min-height: 0; flex: 1; scrollbar-width: thin; }
+    .session-item {
+      display: flex; align-items: center; gap: 9px; width: 100%; min-height: 42px;
+      margin-bottom: 5px; padding: 9px 10px; border-color: transparent; border-radius: 9px;
+      text-align: left; color: var(--muted); background: transparent;
+    }
+    .session-item:hover { background: var(--hover); color: var(--text); }
+    .session-item.active { background: var(--hover); border-color: var(--border); color: var(--text); }
+    .session-item svg { width: 15px; height: 15px; color: var(--faint); }
+    .session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .session-time { color: var(--faint); font-size: 10px; }
+    .sidebar-footer { padding-top: 12px; border-top: 1px solid var(--border-soft); }
+    .connection-card {
+      display: flex; align-items: center; gap: 9px; padding: 10px;
+      border: 1px solid var(--border-soft); border-radius: 10px; background: var(--panel);
+    }
+    .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); box-shadow: 0 0 0 4px rgba(229,185,102,.08); }
+    .connection-dot.online { background: var(--accent); box-shadow: 0 0 0 4px rgba(86,216,137,.09); }
+    .connection-dot.offline { background: var(--danger); box-shadow: 0 0 0 4px rgba(240,128,128,.08); }
+    .connection-title { font-size: 12px; font-weight: 650; }
+    .connection-sub { color: var(--faint); font-size: 10px; }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 14px 8px 2px; }
+    .avatar {
+      width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--accent); font-size: 12px; font-weight: 700;
+    }
+    .profile-name { font-size: 12px; font-weight: 650; }
+    .profile-role { color: var(--faint); font-size: 10px; }
+    .main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+    .topbar {
+      height: 66px; flex: 0 0 66px; display: flex; align-items: center; gap: 12px;
+      padding: 0 22px; border-bottom: 1px solid var(--border-soft); background: color-mix(in srgb, var(--bg) 88%, transparent);
+    }
+    .mobile-menu { display: none !important; }
+    .icon-button {
+      width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto;
+      border-radius: 9px; color: var(--muted); background: transparent;
+    }
+    .icon-button:hover { color: var(--text); background: var(--hover); border-color: var(--border); }
+    .topbar-title { min-width: 0; }
+    .topbar-title h1 { margin: 0; font-size: 14px; font-weight: 680; letter-spacing: -.01em; }
+    .topbar-title p { margin: 1px 0 0; color: var(--faint); font-size: 11px; }
+    .topbar-spacer { flex: 1; }
+    .settings-wrap { position: relative; flex: 0 0 auto; }
+    .settings-panel {
+      position: absolute; right: 0; top: 42px; z-index: 20; width: 310px;
+      padding: 14px; border: 1px solid var(--border); border-radius: 13px;
+      background: var(--panel); box-shadow: var(--shadow);
+    }
+    .settings-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .settings-head svg { width: 15px; height: 15px; color: var(--accent); }
+    .settings-head strong { font-size: 12px; }
+    .settings-head span { margin-left: auto; color: var(--faint); font-size: 9px; }
+    .setting-field { display: block; margin-bottom: 11px; }
+    .setting-field > span { display: block; margin-bottom: 5px; color: var(--muted); font-size: 10px; font-weight: 620; }
+    .setting-field select, .setting-field input {
+      width: 100%; min-height: 34px; padding: 0 9px; border: 1px solid var(--border);
+      border-radius: 8px; outline: 0; color: var(--text); background: var(--bg); font-size: 11px;
+    }
+    .setting-field select:focus, .setting-field input:focus { border-color: var(--accent); }
+    .settings-note { margin: 3px 0 0; padding-top: 10px; border-top: 1px solid var(--border-soft); color: var(--faint); font-size: 9px; line-height: 1.55; }
+    .context-chip, .agent-select-wrap, .demo-badge {
+      display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 10px;
+      border: 1px solid var(--border); border-radius: 9px; background: var(--panel); color: var(--muted); font-size: 11px;
+    }
+    .context-chip svg { width: 14px; height: 14px; color: var(--accent); }
+    .agent-select-wrap { padding-right: 5px; }
+    .agent-select-wrap svg { width: 14px; height: 14px; color: var(--accent); }
+    .agent-select { border: 0; outline: 0; color: var(--text); background: transparent; font-size: 11px; max-width: 126px; }
+    .agent-select option { background: var(--panel); color: var(--text); }
+    .demo-badge { color: var(--warning); border-color: rgba(229,185,102,.22); background: rgba(229,185,102,.06); }
+    .messages-scroll { flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; scrollbar-width: thin; }
+    .messages { width: min(880px, calc(100% - 40px)); margin: 0 auto; padding: 30px 0 26px; }
+    .date-separator { display: flex; align-items: center; gap: 12px; margin: 4px 0 26px; color: var(--faint); font-size: 10px; }
+    .date-separator::before, .date-separator::after { content: ""; height: 1px; flex: 1; background: var(--border-soft); }
+    .message { display: flex; gap: 12px; margin-bottom: 26px; animation: message-in .2s ease both; }
+    @keyframes message-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    .message.user { justify-content: flex-end; }
+    .message-avatar {
+      width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto;
+      margin-top: 2px; border: 1px solid rgba(86,216,137,.22); border-radius: 9px; color: var(--accent); background: var(--accent-soft);
+    }
+    .message-avatar svg { width: 17px; height: 17px; }
+    .message-body { min-width: 0; max-width: calc(100% - 42px); }
+    .message.user .message-body { max-width: min(78%, 680px); }
+    .message-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; color: var(--faint); font-size: 10px; }
+    .message-meta strong { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .user-bubble {
+      padding: 12px 15px; border: 1px solid var(--border); border-radius: 15px 15px 4px 15px;
+      background: var(--panel-2); color: var(--text); white-space: pre-wrap; word-break: break-word;
+    }
+    .message-content { color: var(--text); word-break: break-word; }
+    .message-content > :first-child { margin-top: 0; }
+    .message-content > :last-child { margin-bottom: 0; }
+    .message-content p { margin: 0 0 10px; }
+    .message-content ul, .message-content ol { margin: 8px 0 12px; padding-left: 22px; }
+    .message-content li { margin: 3px 0; }
+    .message-content strong { color: var(--text); font-weight: 680; }
+    .message-content code {
+      padding: 2px 5px; border: 1px solid var(--border); border-radius: 5px;
+      background: var(--panel-2); color: var(--accent-strong); font-family: "SFMono-Regular", Consolas, monospace; font-size: .9em;
+    }
+    .message-content pre { margin: 12px 0; padding: 13px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: #09100c; }
+    .message-content pre code { padding: 0; border: 0; background: transparent; color: #cfe4d6; }
+    .message-content a { color: var(--accent-strong); text-decoration: none; }
+    .message-content a:hover { text-decoration: underline; }
+    .message-actions { display: flex; gap: 4px; margin-top: 9px; opacity: .65; }
+    .message-actions .icon-button { width: 27px; height: 27px; border-color: transparent; }
+    .message-actions .icon-button svg { width: 14px; height: 14px; }
+    .tool-group { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--panel); }
+    .tool-group-header {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft); color: var(--muted); font-size: 11px; font-weight: 620;
+    }
+    .tool-group-header svg { width: 14px; height: 14px; color: var(--accent); }
+    .tool-group-count { margin-left: auto; color: var(--faint); font-size: 10px; font-weight: 500; }
+    .tool-item + .tool-item { border-top: 1px solid var(--border-soft); }
+    .tool-item summary {
+      display: flex; align-items: center; gap: 9px; min-height: 43px; padding: 9px 12px;
+      cursor: pointer; list-style: none; user-select: none;
+    }
+    .tool-item summary::-webkit-details-marker { display: none; }
+    .tool-item summary:hover { background: var(--hover); }
+    .tool-chevron { width: 13px; height: 13px; color: var(--faint); transition: transform .16s ease; }
+    .tool-item[open] .tool-chevron { transform: rotate(90deg); }
+    .tool-status {
+      width: 19px; height: 19px; display: grid; place-items: center; flex: 0 0 auto;
+      border-radius: 50%; color: var(--accent); background: var(--accent-soft);
+    }
+    .tool-status svg { width: 12px; height: 12px; }
+    .tool-status.running { color: var(--warning); background: rgba(229,185,102,.1); }
+    .tool-status.running svg { animation: spin 1s linear infinite; }
+    .tool-status.failed, .tool-status.cancelled { color: var(--danger); background: rgba(240,128,128,.09); }
+    .tool-status.waiting { color: var(--blue); background: rgba(125,183,243,.1); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .tool-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; }
+    .tool-summary { color: var(--muted); font-size: 10px; }
+    .tool-duration { color: var(--faint); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .tool-detail { padding: 0 12px 12px 53px; }
+    .tool-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .detail-label { margin-bottom: 5px; color: var(--faint); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .detail-code { max-height: 190px; overflow: auto; margin: 0; padding: 9px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg); color: var(--muted); font: 10px/1.55 "SFMono-Regular", Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+    .approval-card {
+      margin-top: 12px; padding: 14px; border: 1px solid rgba(229,185,102,.32); border-radius: 12px;
+      background: linear-gradient(135deg, rgba(229,185,102,.08), var(--panel)); box-shadow: var(--shadow);
+    }
+    .approval-head { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+    .approval-head svg { color: var(--warning); }
+    .approval-head strong { font-size: 12px; }
+    .approval-state { margin-left: auto; padding: 2px 7px; border-radius: 99px; background: rgba(229,185,102,.1); color: var(--warning); font-size: 9px; }
+    .approval-state.approved { color: var(--accent); background: var(--accent-soft); }
+    .approval-state.rejected { color: var(--danger); background: rgba(240,128,128,.09); }
+    .approval-card p { margin: 0 0 10px; color: var(--muted); font-size: 11px; }
+    .approval-target { display: flex; align-items: center; gap: 7px; margin-bottom: 11px; padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 10px; }
+    .approval-target code { color: var(--text); font-family: "SFMono-Regular", Consolas, monospace; }
+    .approval-actions { display: flex; gap: 8px; }
+    .approval-button { min-height: 32px; padding: 0 12px; border-radius: 8px; font-size: 11px; font-weight: 620; }
+    .approval-button.approve { color: #072512; border-color: var(--accent); background: var(--accent); }
+    .approval-button.reject { color: var(--danger); background: transparent; border-color: rgba(240,128,128,.3); }
+    .approval-button:hover { transform: translateY(-1px); }
+    .artifact-card {
+      display: flex; align-items: center; gap: 11px; margin-top: 12px; padding: 12px;
+      border: 1px solid var(--border); border-radius: 11px; background: var(--panel); text-decoration: none; color: inherit;
+    }
+    .artifact-card:hover { border-color: rgba(86,216,137,.4); background: var(--hover); }
+    .artifact-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--accent); background: var(--accent-soft); }
+    .artifact-info { min-width: 0; flex: 1; }
+    .artifact-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 650; }
+    .artifact-sub { color: var(--faint); font-size: 10px; }
+    .artifact-card > svg { width: 14px; height: 14px; color: var(--faint); }
+    .system-note { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 8px 0 22px; color: var(--faint); font-size: 10px; text-align: center; }
+    .system-note svg { width: 13px; height: 13px; }
+    .empty-state { display: flex; min-height: calc(100vh - 250px); flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .empty-logo { width: 54px; height: 54px; display: grid; place-items: center; margin-bottom: 18px; border: 1px solid rgba(86,216,137,.25); border-radius: 17px; color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 50px rgba(86,216,137,.08); }
+    .empty-logo svg { width: 28px; height: 28px; }
+    .empty-state h2 { margin: 0 0 7px; font-size: 21px; letter-spacing: -.03em; }
+    .empty-state p { max-width: 460px; margin: 0 0 22px; color: var(--muted); font-size: 12px; }
+    .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; width: min(580px, 100%); }
+    .suggestion { padding: 12px; border-radius: 10px; text-align: left; color: var(--muted); background: var(--panel); font-size: 11px; }
+    .suggestion:hover { color: var(--text); border-color: rgba(86,216,137,.35); background: var(--hover); }
+    .suggestion strong { display: block; margin-bottom: 3px; color: var(--text); font-size: 11px; }
+    .composer-zone { flex: 0 0 auto; padding: 12px 20px 18px; background: linear-gradient(to bottom, transparent, var(--bg) 24%); }
+    .composer-wrap { width: min(880px, 100%); margin: 0 auto; }
+    .composer {
+      padding: 11px; border: 1px solid var(--border); border-radius: 15px; background: var(--panel);
+      box-shadow: 0 10px 40px rgba(0,0,0,.13); transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    .composer:focus-within { border-color: rgba(86,216,137,.48); box-shadow: 0 0 0 3px rgba(86,216,137,.06), 0 12px 40px rgba(0,0,0,.16); }
+    .composer textarea {
+      display: block; width: 100%; min-height: 44px; max-height: 160px; resize: none; overflow-y: auto;
+      padding: 2px 4px; border: 0; outline: 0; color: var(--text); background: transparent; line-height: 1.55;
+    }
+    .composer textarea::placeholder { color: var(--faint); }
+    .composer-bottom { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+    .composer-bottom .icon-button { width: 30px; height: 30px; border-color: transparent; }
+    .composer-bottom .icon-button svg { width: 16px; height: 16px; }
+    .composer-spacer { flex: 1; }
+    .mode-button { display: flex; align-items: center; gap: 6px; min-height: 29px; padding: 0 9px; border-radius: 8px; color: var(--muted); background: transparent; font-size: 10px; }
+    .mode-button svg { width: 13px; height: 13px; color: var(--accent); }
+    .mode-button:hover { color: var(--text); background: var(--hover); }
+    .send-button, .stop-button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; }
+    .send-button { color: #072512; border-color: var(--accent); background: var(--accent); }
+    .send-button:hover:not(:disabled) { background: var(--accent-strong); transform: translateY(-1px); }
+    .send-button svg { width: 16px; height: 16px; }
+    .stop-button { color: var(--danger); border-color: rgba(240,128,128,.32); background: rgba(240,128,128,.08); }
+    .stop-button svg { width: 13px; height: 13px; }
+    .composer-hint { margin-top: 7px; color: var(--faint); font-size: 9px; text-align: center; }
+    .attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .attachment-chip { display: flex; align-items: center; gap: 6px; max-width: 230px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); color: var(--muted); font-size: 10px; }
+    .attachment-chip svg { width: 12px; height: 12px; color: var(--accent); }
+    .attachment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .attachment-chip button { width: 16px; height: 16px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; color: var(--faint); background: transparent; }
+    .attachment-chip button:hover { color: var(--danger); background: var(--hover); }
+    .error-state { max-width: 520px; margin: 12vh auto 0; padding: 26px; border: 1px solid rgba(240,128,128,.28); border-radius: 16px; background: var(--panel); text-align: center; box-shadow: var(--shadow); }
+    .error-state svg { width: 30px; height: 30px; margin: 0 auto 12px; color: var(--danger); }
+    .error-state h2 { margin: 0 0 8px; font-size: 18px; }
+    .error-state p { margin: 0 0 18px; color: var(--muted); font-size: 12px; }
+    .soft-button { min-height: 34px; padding: 0 12px; border-radius: 8px; color: var(--text); font-size: 11px; }
+    .soft-button:hover { background: var(--hover); border-color: rgba(86,216,137,.35); }
+    .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { max-width: 340px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); color: var(--text); box-shadow: var(--shadow); font-size: 11px; animation: message-in .18s ease both; }
+    .toast.error { border-color: rgba(240,128,128,.35); }
+    .sidebar-scrim { display: none; }
+    .typing-dots { display: inline-flex; gap: 3px; padding: 5px 0; }
+    .typing-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+    .typing-dots i:nth-child(2) { animation-delay: .15s; }
+    .typing-dots i:nth-child(3) { animation-delay: .3s; }
+    @keyframes blink { 0%, 70%, 100% { opacity: .25; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-2px); } }
+    @media (max-width: 760px) {
+      :root { --sidebar-width: 244px; }
+      .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow); }
+      body.sidebar-open .sidebar { transform: none; }
+      .sidebar-scrim { position: fixed; inset: 0; z-index: 25; border: 0; background: rgba(0,0,0,.45); }
+      body.sidebar-open .sidebar-scrim { display: block; }
+      .mobile-menu { display: grid !important; }
+      .topbar { height: 60px; flex-basis: 60px; padding: 0 12px; gap: 7px; }
+      .topbar-title p, .context-chip, .demo-badge { display: none; }
+      .agent-select { max-width: 94px; }
+      .messages { width: calc(100% - 24px); padding-top: 20px; }
+      .message { gap: 9px; margin-bottom: 22px; }
+      .message-avatar { width: 27px; height: 27px; }
+      .message.user .message-body { max-width: 88%; }
+      .tool-detail { padding-left: 12px; }
+      .tool-detail-grid { grid-template-columns: 1fr; }
+      .composer-zone { padding: 9px 10px 12px; }
+      .composer-hint { display: none; }
+      .suggestions { grid-template-columns: 1fr; }
+      .empty-state { min-height: calc(100vh - 230px); }
+      .mode-button span { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <button class="sidebar-scrim" id="sidebarScrim" aria-label="关闭会话侧栏"></button>
+    <aside class="sidebar" aria-label="会话导航">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7.5 12 3l7 4.5v9L12 21l-7-4.5z"/><path d="m5 7.5 7 4.5 7-4.5M12 12v9"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div><div class="brand-name">Super Agent</div><div class="brand-sub">测试平台智能助手</div></div>
+      </div>
+      <button class="new-chat" id="newChatButton">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+        新建对话
+      </button>
+      <div class="section-label">最近会话</div>
+      <div class="session-list" id="sessionList"></div>
+      <div class="sidebar-footer">
+        <div class="connection-card">
+          <span class="connection-dot" id="connectionDot"></span>
+          <div><div class="connection-title" id="connectionTitle">正在连接</div><div class="connection-sub" id="connectionSub">初始化 Agent 运行时</div></div>
+        </div>
+        <div class="profile">
+          <div class="avatar">陈</div>
+          <div><div class="profile-name">陈工</div><div class="profile-role">测试平台 · 开发者</div></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuButton" aria-label="打开会话侧栏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="topbar-title"><h1 id="conversationTitle">测试平台助手</h1><p id="conversationSub">Supervisor · 多 Agent 协作</p></div>
+        <div class="topbar-spacer"></div>
+        <div class="demo-badge" id="demoBadge">演示数据</div>
+        <div class="context-chip" id="contextChip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h7l2 2h9v10H3z"/><path d="M3 7V5h7l2 2"/></svg>
+          <span id="contextLabel">项目 P100</span>
+        </div>
+        <label class="agent-select-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg>
+          <select class="agent-select" id="agentSelect" aria-label="选择 Agent">
+            <option value="supervisor">Supervisor</option>
+            <option value="api-agent">API Agent</option>
+            <option value="ui-agent">UI Agent</option>
+          </select>
+        </label>
+        <div class="settings-wrap">
+          <button class="icon-button" id="settingsButton" aria-label="运行设置" aria-expanded="false" aria-controls="settingsPanel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+          </button>
+          <section class="settings-panel" id="settingsPanel" aria-label="运行设置" hidden>
+            <div class="settings-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+              <strong>运行设置</strong><span>自动保存</span>
+            </div>
+            <label class="setting-field"><span>模型</span><select id="modelSelect" aria-label="选择模型"></select></label>
+            <label class="setting-field"><span>思考等级</span><select id="thinkingSelect" aria-label="选择思考等级"></select></label>
+            <label class="setting-field"><span>授权模式</span><select id="authorizationSelect" aria-label="选择授权模式"></select></label>
+            <div id="contextFields"></div>
+            <p class="settings-note">模型、思考等级和授权模式会随下次请求发送。网页只能请求已配置选项，最终权限和模型能力由服务端校验。</p>
+          </section>
+        </div>
+        <button class="icon-button" id="themeButton" aria-label="切换主题">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg>
+        </button>
+      </header>
+
+      <div class="messages-scroll" id="messagesScroll">
+        <div class="messages" id="messages" aria-live="polite" aria-relevant="additions text"></div>
+      </div>
+
+      <div class="composer-zone">
+        <div class="composer-wrap">
+          <div class="attachments" id="attachments"></div>
+          <div class="composer">
+            <textarea id="composerInput" rows="1" placeholder="描述你想完成的任务，Enter 发送，Shift + Enter 换行" aria-label="消息输入"></textarea>
+            <div class="composer-bottom">
+              <button class="icon-button" id="attachButton" aria-label="添加附件">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 12 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l8-8"/><path d="m6 10 7-7"/></svg>
+              </button>
+              <input id="fileInput" type="file" multiple accept=".txt,.md,.csv,.json,.pdf,image/*" hidden>
+              <button class="icon-button" id="voiceButton" aria-label="语音输入">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+              </button>
+              <div class="composer-spacer"></div>
+              <button class="mode-button" id="modeButton" title="工具受 SDK 权限策略控制">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>
+                <span>受控工具</span>
+              </button>
+              <button class="send-button" id="sendButton" aria-label="发送消息" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 14-7-4 14-3-6z"/><path d="m12 13 7-8"/></svg>
+              </button>
+              <button class="stop-button" id="stopButton" aria-label="停止当前任务" hidden>
+                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="composer-hint">Agent 可能会调用已授权的业务工具。写操作需要审批，模型无法绕过权限策略。</div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var icons = {
+        logo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7.5 12 3l7 4.5v9L12 21l-7-4.5z"/><path d="m5 7.5 7 4.5 7-4.5M12 12v9"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>',
+        chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5h14v11H9l-4 4z"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg>',
+        close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+        spinner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 1-9 9"/></svg>',
+        chevron: '<svg class="tool-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>',
+        tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 6a5 5 0 0 0-6 6L3 17l4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z"/></svg>',
+        shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="M12 8v5M12 16h.01"/></svg>',
+        file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 13h6M9 17h5"/></svg>',
+        external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v7H4V6h7"/></svg>',
+        copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>',
+        retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>',
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>',
+        error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
+        paperclip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 12 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l8-8"/></svg>',
+        branch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v10M18 8v2a6 6 0 0 1-6 6H6"/></svg>'
+      };
+
+      var dom = {
+        messages: document.getElementById("messages"),
+        scroll: document.getElementById("messagesScroll"),
+        sessionList: document.getElementById("sessionList"),
+        input: document.getElementById("composerInput"),
+        send: document.getElementById("sendButton"),
+        stop: document.getElementById("stopButton"),
+        attach: document.getElementById("attachButton"),
+        file: document.getElementById("fileInput"),
+        attachments: document.getElementById("attachments"),
+        title: document.getElementById("conversationTitle"),
+        subtitle: document.getElementById("conversationSub"),
+        context: document.getElementById("contextLabel"),
+        agent: document.getElementById("agentSelect"),
+        settingsButton: document.getElementById("settingsButton"),
+        settingsPanel: document.getElementById("settingsPanel"),
+        model: document.getElementById("modelSelect"),
+        thinking: document.getElementById("thinkingSelect"),
+        authorization: document.getElementById("authorizationSelect"),
+        contextFields: document.getElementById("contextFields"),
+        modeButton: document.getElementById("modeButton"),
+        connectionDot: document.getElementById("connectionDot"),
+        connectionTitle: document.getElementById("connectionTitle"),
+        connectionSub: document.getElementById("connectionSub"),
+        demoBadge: document.getElementById("demoBadge"),
+        toastStack: document.getElementById("toastStack")
+      };
+
+      var DEFAULT_CONFIG = {
+        initialization: {
+          context: [
+            { id: "projectId", label: "项目", payloadKey: "project_id", storageKey: "host.global.projectId", default: "P100" }
+          ],
+          preferences: {
+            theme: { storageKey: "host.global.theme", default: "dark" },
+            model: { storageKey: "super-agent.preferences.model", default: "default" },
+            thinking: { storageKey: "super-agent.preferences.thinking", default: "medium" },
+            authorization: { storageKey: "super-agent.preferences.authorization", default: "controlled" }
+          },
+          query: {
+            context: { project_id: "projectId" },
+            preferences: { model: "model", thinking: "thinking", authorization: "authorization", theme: "theme" }
+          }
+        },
+        models: [
+          { id: "default", label: "默认模型", thinkingLevels: ["off", "low", "medium", "high"] },
+          { id: "fast", label: "快速模型", thinkingLevels: ["off", "low"] },
+          { id: "deep", label: "深度模型", thinkingLevels: ["medium", "high"] }
+        ],
+        authorizationModes: [
+          { id: "read-only", label: "只读", description: "禁止写操作" },
+          { id: "controlled", label: "受控工具", description: "写操作需要审批" },
+          { id: "auto-approved", label: "自动授权", description: "仅服务端允许时可用" }
+        ]
+      };
+
+      var state = {
+        mode: "demo",
+        api: null,
+        token: null,
+        parentOrigin: null,
+        parentNonce: null,
+        config: null,
+        context: {},
+        contextSchema: [],
+        entryAgent: "supervisor",
+        model: "default",
+        thinking: "medium",
+        authorizationMode: "controlled",
+        theme: "dark",
+        sessions: [],
+        activeSessionId: null,
+        currentRun: null,
+        abortController: null,
+        pendingFiles: [],
+        connected: false,
+        lastUserMessage: "",
+        approvalResolvers: new Map()
+      };
+
+      function now() { return new Date(); }
+      function uid(prefix) { return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
+      function clone(value) { return value === undefined ? undefined : JSON.parse(JSON.stringify(value)); }
+      function mergeConfig(base, override) {
+        var result = clone(base || {});
+        Object.keys(override || {}).forEach(function (key) {
+          var value = override[key];
+          if (value && typeof value === "object" && !Array.isArray(value) && result[key] && typeof result[key] === "object" && !Array.isArray(result[key])) {
+            result[key] = mergeConfig(result[key], value);
+          } else {
+            result[key] = clone(value);
+          }
+        });
+        return result;
+      }
+      function getPath(object, path) {
+        return String(path || "").split(".").filter(Boolean).reduce(function (value, key) { return value == null ? undefined : value[key]; }, object);
+      }
+      function setPath(object, path, value) {
+        var keys = String(path || "").split(".").filter(Boolean);
+        if (!keys.length) return;
+        var target = object;
+        keys.slice(0, -1).forEach(function (key) {
+          if (!target[key] || typeof target[key] !== "object") target[key] = {};
+          target = target[key];
+        });
+        target[keys[keys.length - 1]] = value;
+      }
+      function preferenceConfig(name) {
+        return state.config && state.config.initialization && state.config.initialization.preferences && state.config.initialization.preferences[name] || {};
+      }
+      function readPreference(name) {
+        var key = preferenceConfig(name).storageKey;
+        if (!key) return null;
+        try { return localStorage.getItem(key); } catch (_) { return null; }
+      }
+      function writePreference(name, value) {
+        var key = preferenceConfig(name).storageKey;
+        if (!key) return;
+        try { localStorage.setItem(key, String(value)); } catch (_) {}
+      }
+      function modelInfo(id) {
+        return (state.config.models || []).find(function (model) { return model.id === id; });
+      }
+      function authorizationInfo(id) {
+        return (state.config.authorizationModes || []).find(function (mode) { return mode.id === id; });
+      }
+      function primaryContextValue() {
+        var field = state.contextSchema[0];
+        return field ? getPath(state.context, field.payloadKey) : null;
+      }
+      function applyConfig(config) {
+        state.config = mergeConfig(DEFAULT_CONFIG, config || {});
+        state.contextSchema = state.config.initialization.context || [];
+        normalizeRunSettings();
+        renderRunSettings();
+      }
+      function normalizeRunSettings() {
+        var models = state.config.models || [];
+        if (!modelInfo(state.model)) state.model = preferenceConfig("model").default || (models[0] && models[0].id) || "default";
+        var model = modelInfo(state.model) || {};
+        var levels = model.thinkingLevels || ["off", "low", "medium", "high"];
+        if (!levels.includes(state.thinking)) {
+          var order = ["off", "low", "medium", "high"];
+          var currentIndex = order.indexOf(state.thinking);
+          var lower = levels.filter(function (level) { return order.indexOf(level) <= currentIndex; }).sort(function (a, b) { return order.indexOf(b) - order.indexOf(a); });
+          state.thinking = lower[0] || levels.slice().sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); })[0] || "off";
+        }
+        if (!authorizationInfo(state.authorizationMode)) state.authorizationMode = preferenceConfig("authorization").default || "controlled";
+      }
+      function populateSelect(select, options, current) {
+        select.textContent = "";
+        options.forEach(function (option) {
+          var node = document.createElement("option");
+          node.value = option.id;
+          node.textContent = option.label || option.id;
+          select.appendChild(node);
+        });
+        select.value = current;
+      }
+      function renderRunSettings() {
+        if (!state.config) return;
+        normalizeRunSettings();
+        populateSelect(dom.model, state.config.models || [], state.model);
+        var levels = (modelInfo(state.model) || {}).thinkingLevels || ["off", "low", "medium", "high"];
+        var levelLabels = { off: "关闭思考", low: "低", medium: "中", high: "高" };
+        populateSelect(dom.thinking, levels.map(function (level) { return { id: level, label: levelLabels[level] || level }; }), state.thinking);
+        populateSelect(dom.authorization, state.config.authorizationModes || [], state.authorizationMode);
+        var mode = authorizationInfo(state.authorizationMode);
+        dom.modeButton.querySelector("span").textContent = mode ? mode.label : "受控工具";
+        dom.modeButton.title = mode && mode.description ? mode.description : "工具受 SDK 权限策略控制";
+        renderContextFields();
+        updateHeader();
+      }
+      function renderContextFields() {
+        dom.contextFields.textContent = "";
+        state.contextSchema.forEach(function (field) {
+          var label = document.createElement("label");
+          label.className = "setting-field";
+          var title = document.createElement("span");
+          title.textContent = field.label || field.id;
+          var input = document.createElement("input");
+          input.type = field.type || "text";
+          input.value = getPath(state.context, field.payloadKey) == null ? "" : String(getPath(state.context, field.payloadKey));
+          input.placeholder = field.placeholder || "";
+          input.dataset.contextId = field.id;
+          input.disabled = Boolean(state.currentRun);
+          input.setAttribute("aria-label", field.label || field.id);
+          input.addEventListener("input", function () {
+            setPath(state.context, field.payloadKey, input.value);
+            if (field.storageKey) {
+              try { localStorage.setItem(field.storageKey, input.value); } catch (_) {}
+            }
+            updateHeader();
+          });
+          input.addEventListener("change", function () {
+            postToParent("super-agent:context", { context: clone(state.context) });
+          });
+          label.appendChild(title);
+          label.appendChild(input);
+          dom.contextFields.appendChild(label);
+        });
+      }
+      function applyRuntimeSettings(settings, persist) {
+        settings = settings || {};
+        if (settings.model) state.model = settings.model;
+        if (settings.thinking) state.thinking = settings.thinking;
+        if (settings.authorizationMode) state.authorizationMode = settings.authorizationMode;
+        if (settings.theme) setTheme(settings.theme, persist !== false);
+        normalizeRunSettings();
+        if (persist !== false) {
+          writePreference("model", state.model);
+          writePreference("thinking", state.thinking);
+          writePreference("authorization", state.authorizationMode);
+        }
+        renderRunSettings();
+      }
+      function publicRunSettings(settings) {
+        var model = modelInfo(settings.model);
+        var mode = authorizationInfo(settings.authorizationMode);
+        return {
+          model: settings.model,
+          modelLabel: model ? model.label : settings.model,
+          thinking: settings.thinking,
+          authorizationMode: settings.authorizationMode,
+          authorizationLabel: mode ? mode.label : settings.authorizationMode
+        };
+      }
+      function settingsSummary(settings) {
+        var visible = publicRunSettings(settings);
+        return visible.modelLabel + " · 思考 " + visible.thinking + " · " + visible.authorizationLabel;
+      }
+      function applyInitialization(config, params) {
+        applyConfig(config);
+        var init = mergeConfig({ context: config.context || {}, theme: config.theme }, config.init || {});
+        applyContext(init.context || {});
+        applyRuntimeSettings({
+          model: init.model,
+          thinking: init.thinking,
+          authorizationMode: init.authorizationMode,
+          theme: init.theme
+        }, false);
+        state.contextSchema.forEach(function (field) {
+          if (field.default != null && getPath(state.context, field.payloadKey) == null) setPath(state.context, field.payloadKey, field.default);
+          if (field.storageKey) {
+            try {
+              var stored = localStorage.getItem(field.storageKey);
+              if (stored != null) setPath(state.context, field.payloadKey, stored);
+            } catch (_) {}
+          }
+        });
+        ["theme", "model", "thinking", "authorization"].forEach(function (name) {
+          var stored = readPreference(name);
+          if (stored != null) {
+            if (name === "theme") state.theme = stored;
+            else if (name === "model") state.model = stored;
+            else if (name === "thinking") state.thinking = stored;
+            else state.authorizationMode = stored;
+          }
+        });
+        var query = state.config.initialization.query || {};
+        Object.keys(query.context || {}).forEach(function (queryKey) {
+          var value = params.get(queryKey);
+          if (value != null) {
+            var field = state.contextSchema.find(function (item) { return item.id === query.context[queryKey]; });
+            if (field) setPath(state.context, field.payloadKey, value);
+          }
+        });
+        Object.keys(query.preferences || {}).forEach(function (queryKey) {
+          var value = params.get(queryKey);
+          if (value == null) return;
+          var name = query.preferences[queryKey];
+          if (name === "theme") state.theme = value;
+          else if (name === "model") state.model = value;
+          else if (name === "thinking") state.thinking = value;
+          else if (name === "authorization") state.authorizationMode = value;
+        });
+        setTheme(state.theme, false);
+        normalizeRunSettings();
+        renderRunSettings();
+        updateHeader();
+      }
+      function escapeHtml(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+        });
+      }
+      function safeUrl(value) {
+        var url = String(value || "").trim();
+        if (/^(https?:\/\/|\/(?!\/)|#)/i.test(url)) return url;
+        return "#";
+      }
+      function inlineMarkdown(value) {
+        var text = escapeHtml(value);
+        text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
+        text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, label, url) {
+          return '<a href="' + escapeHtml(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">' + label + "</a>";
+        });
+        return text;
+      }
+      function renderMarkdown(value) {
+        var source = String(value || "");
+        var blocks = [];
+        source = source.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, function (_, language, code) {
+          var index = blocks.length;
+          blocks.push('<pre><code data-language="' + escapeHtml(language) + '">' + escapeHtml(code.replace(/\n$/, "")) + "</code></pre>");
+          return "\n@@CODEBLOCK" + index + "@@\n";
+        });
+        var lines = source.split(/\r?\n/).map(function (line) {
+          if (/^@@CODEBLOCK\d+@@$/.test(line.trim())) return line.trim();
+          if (/^[-*]\s+/.test(line)) return inlineMarkdown(line.replace(/^[-*]\s+/, "• "));
+          return inlineMarkdown(line);
+        });
+        var html = lines.join("<br>");
+        html = html.replace(/@@CODEBLOCK(\d+)@@/g, function (_, index) { return blocks[Number(index)]; });
+        return html || '<span class="typing-dots" aria-label="正在输入"><i></i><i></i><i></i></span>';
+      }
+      function formatTime(value) {
+        var date = value ? new Date(value) : now();
+        return date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+      }
+      function formatBytes(bytes) {
+        if (!bytes) return "0 B";
+        var units = ["B", "KB", "MB", "GB"];
+        var index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        return (bytes / Math.pow(1024, index)).toFixed(index ? 1 : 0) + " " + units[index];
+      }
+      function toast(message, type) {
+        var node = document.createElement("div");
+        node.className = "toast" + (type === "error" ? " error" : "");
+        node.textContent = message;
+        dom.toastStack.appendChild(node);
+        setTimeout(function () { node.remove(); }, 3200);
+      }
+      function scrollToBottom(force) {
+        var nearBottom = dom.scroll.scrollHeight - dom.scroll.scrollTop - dom.scroll.clientHeight < 140;
+        if (force || nearBottom) requestAnimationFrame(function () { dom.scroll.scrollTop = dom.scroll.scrollHeight; });
+      }
+      function setConnection(status, title, subtitle) {
+        dom.connectionDot.className = "connection-dot" + (status === "online" ? " online" : status === "offline" ? " offline" : "");
+        dom.connectionTitle.textContent = title;
+        dom.connectionSub.textContent = subtitle;
+        state.connected = status === "online";
+      }
+      function setTheme(theme, persist) {
+        state.theme = theme === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = state.theme;
+        if (persist !== false) writePreference("theme", state.theme);
+      }
+      function activeSession() {
+        return state.sessions.find(function (session) { return session.id === state.activeSessionId; });
+      }
+      function updateHeader() {
+        var session = activeSession();
+        dom.title.textContent = session && session.title !== "新对话" ? session.title : "测试平台助手";
+        dom.subtitle.textContent = state.entryAgent === "supervisor" ? "Supervisor · 多 Agent 协作" : state.entryAgent === "api-agent" ? "API Agent · 接口测试专家" : "UI Agent · 页面测试专家";
+        var field = state.contextSchema[0];
+        var value = primaryContextValue();
+        dom.context.textContent = field ? (value ? field.label + " " + value : "未选择" + (field.label || "上下文")) : "未配置上下文";
+        dom.agent.value = state.entryAgent;
+      }
+      function saveDemo() {
+        if (state.mode !== "demo") return;
+        try { localStorage.setItem("super-agent-chat-demo", JSON.stringify({ sessions: state.sessions, activeSessionId: state.activeSessionId })); } catch (_) {}
+      }
+      function renderSessions() {
+        dom.sessionList.textContent = "";
+        state.sessions.forEach(function (session) {
+          var button = document.createElement("button");
+          button.className = "session-item" + (session.id === state.activeSessionId ? " active" : "");
+          button.type = "button";
+          button.dataset.sessionId = session.id;
+          button.innerHTML = icons.chat + '<span class="session-title"></span><span class="session-time"></span>';
+          button.querySelector(".session-title").textContent = session.title;
+          button.querySelector(".session-time").textContent = session.updatedAt ? formatTime(session.updatedAt).slice(0, 5) : "";
+          dom.sessionList.appendChild(button);
+        });
+      }
+      function toolStatusIcon(status) {
+        if (status === "succeeded") return icons.check;
+        if (status === "failed" || status === "cancelled") return icons.close;
+        if (status === "running") return icons.spinner;
+        if (status === "waiting_approval") return icons.shield;
+        return icons.spinner;
+      }
+      function statusLabel(status) {
+        return { succeeded: "已完成", failed: "失败", cancelled: "已取消", running: "执行中", waiting_approval: "待审批", requested: "等待执行" }[status] || status;
+      }
+      function renderTool(tool) {
+        var details = document.createElement("details");
+        details.className = "tool-item";
+        details.dataset.toolId = tool.id;
+        var summary = document.createElement("summary");
+        var status = document.createElement("span");
+        status.className = "tool-status " + (tool.status || "requested");
+        status.innerHTML = toolStatusIcon(tool.status);
+        summary.appendChild(status);
+        summary.insertAdjacentHTML("beforeend", icons.chevron);
+        var name = document.createElement("span");
+        name.className = "tool-name";
+        name.textContent = tool.name;
+        summary.appendChild(name);
+        var description = document.createElement("span");
+        description.className = "tool-summary";
+        description.textContent = tool.summary || statusLabel(tool.status);
+        summary.appendChild(description);
+        if (tool.duration) {
+          var duration = document.createElement("span");
+          duration.className = "tool-duration";
+          duration.textContent = tool.duration;
+          summary.appendChild(duration);
+        }
+        var detail = document.createElement("div");
+        detail.className = "tool-detail";
+        var grid = document.createElement("div");
+        detail.className = "tool-detail-grid";
+        ["input", "output"].forEach(function (key) {
+          var column = document.createElement("div");
+          var label = document.createElement("div");
+          label.className = "detail-label";
+          label.textContent = key === "input" ? "调用参数" : "执行结果";
+          var code = document.createElement("pre");
+          code.className = "detail-code";
+          code.textContent = tool[key] == null ? "—" : (typeof tool[key] === "string" ? tool[key] : JSON.stringify(tool[key], null, 2));
+          column.appendChild(label);
+          column.appendChild(code);
+          grid.appendChild(column);
+        });
+        detail.appendChild(grid);
+        details.appendChild(summary);
+        details.appendChild(detail);
+        return details;
+      }
+      function renderApproval(approval) {
+        var card = document.createElement("div");
+        card.className = "approval-card";
+        card.dataset.approvalId = approval.id;
+        var head = document.createElement("div");
+        head.className = "approval-head";
+        head.innerHTML = icons.shield + "<strong>操作需要审批</strong>";
+        var badge = document.createElement("span");
+        badge.className = "approval-state " + (approval.status || "pending");
+        badge.textContent = { pending: "等待确认", approved: "已批准", rejected: "已拒绝", expired: "已过期" }[approval.status] || "等待确认";
+        head.appendChild(badge);
+        var text = document.createElement("p");
+        text.textContent = approval.reason || "Agent 即将执行写操作，请确认参数和目标资源。";
+        var target = document.createElement("div");
+        target.className = "approval-target";
+        target.innerHTML = icons.tool + "<span>工具</span><code></code>";
+        target.querySelector("code").textContent = approval.tool;
+        card.appendChild(head);
+        card.appendChild(text);
+        card.appendChild(target);
+        if (approval.status === "pending" || !approval.status) {
+          var actions = document.createElement("div");
+          actions.className = "approval-actions";
+          var approve = document.createElement("button");
+          approve.type = "button";
+          approve.className = "approval-button approve";
+          approve.dataset.approval = "approve";
+          approve.textContent = "批准并继续";
+          var reject = document.createElement("button");
+          reject.type = "button";
+          reject.className = "approval-button reject";
+          reject.dataset.approval = "reject";
+          reject.textContent = "拒绝";
+          actions.appendChild(approve);
+          actions.appendChild(reject);
+          card.appendChild(actions);
+        }
+        return card;
+      }
+      function renderArtifact(artifact) {
+        var card = document.createElement(artifact.url ? "a" : "div");
+        card.className = "artifact-card";
+        if (artifact.url) card.href = safeUrl(artifact.url);
+        card.innerHTML = '<span class="artifact-icon">' + icons.file + '</span><div class="artifact-info"><div class="artifact-title"></div><div class="artifact-sub"></div></div>' + icons.external;
+        card.querySelector(".artifact-title").textContent = artifact.title || artifact.id;
+        card.querySelector(".artifact-sub").textContent = artifact.type || "Agent 产物";
+        return card;
+      }
+      function renderMessage(message) {
+        if (message.role === "system") {
+          var note = document.createElement("div");
+          note.className = "system-note";
+          note.innerHTML = icons.info;
+          var text = document.createElement("span");
+          text.textContent = message.content;
+          note.appendChild(text);
+          return note;
+        }
+        var row = document.createElement("article");
+        row.className = "message " + message.role;
+        row.dataset.messageId = message.id;
+        if (message.role === "user") {
+          var userBody = document.createElement("div");
+          userBody.className = "message-body";
+          var bubble = document.createElement("div");
+          bubble.className = "user-bubble";
+          bubble.textContent = message.content;
+          userBody.appendChild(bubble);
+          if (message.attachments && message.attachments.length) {
+            var list = document.createElement("div");
+            list.className = "attachments";
+            message.attachments.forEach(function (file) {
+              var chip = document.createElement("span");
+              chip.className = "attachment-chip";
+              chip.innerHTML = icons.paperclip + '<span class="attachment-name"></span>';
+              chip.querySelector(".attachment-name").textContent = file.name + " · " + formatBytes(file.size);
+              list.appendChild(chip);
+            });
+            userBody.appendChild(list);
+          }
+          row.appendChild(userBody);
+          return row;
+        }
+        row.innerHTML = '<div class="message-avatar">' + icons.logo + '</div><div class="message-body"><div class="message-meta"><strong></strong><span></span></div><div class="message-content"></div><div class="message-actions"><button class="icon-button" data-action="copy" aria-label="复制回答">' + icons.copy + '</button><button class="icon-button" data-action="retry" aria-label="重新执行">' + icons.retry + "</button></div></div>";
+        row.querySelector("strong").textContent = message.agentName || (state.entryAgent === "supervisor" ? "Supervisor" : state.entryAgent);
+        row.querySelector(".message-meta span").textContent = formatTime(message.createdAt);
+        if (message.runSettings) {
+          var settingsMeta = document.createElement("span");
+          settingsMeta.textContent = "· " + settingsSummary(message.runSettings);
+          row.querySelector(".message-meta").appendChild(settingsMeta);
+        }
+        var content = row.querySelector(".message-content");
+        content.innerHTML = renderMarkdown(message.content || (message.status === "running" ? "" : "未生成回答。"));
+        if (message.tools && message.tools.length) {
+          var group = document.createElement("div");
+          group.className = "tool-group";
+          var header = document.createElement("div");
+          header.className = "tool-group-header";
+          header.innerHTML = icons.branch + "<span>执行轨迹</span>";
+          var count = document.createElement("span");
+          count.className = "tool-group-count";
+          count.textContent = message.tools.length + " 次调用";
+          header.appendChild(count);
+          group.appendChild(header);
+          message.tools.forEach(function (tool) { group.appendChild(renderTool(tool)); });
+          row.querySelector(".message-body").appendChild(group);
+        }
+        if (message.approval) row.querySelector(".message-body").appendChild(renderApproval(message.approval));
+        if (message.artifacts && message.artifacts.length) {
+          message.artifacts.forEach(function (artifact) { row.querySelector(".message-body").appendChild(renderArtifact(artifact)); });
+        }
+        return row;
+      }
+      function renderMessages() {
+        var session = activeSession();
+        dom.messages.textContent = "";
+        if (!session || !session.messages.length) {
+          renderEmptyState();
+          updateHeader();
+          return;
+        }
+        var separator = document.createElement("div");
+        separator.className = "date-separator";
+        separator.textContent = "今天";
+        dom.messages.appendChild(separator);
+        session.messages.forEach(function (message) { dom.messages.appendChild(renderMessage(message)); });
+        updateHeader();
+      }
+      function renderEmptyState() {
+        var empty = document.createElement("section");
+        empty.className = "empty-state";
+        empty.innerHTML = '<div class="empty-logo">' + icons.logo + '</div><h2>今天想完成什么？</h2><p>描述测试目标，Supervisor 会协调 API、UI 子 Agent，并在受控权限下完成业务操作。</p><div class="suggestions"><button class="suggestion" data-suggestion="为项目 P100 创建登录流程，包含 API 和 UI 测试"><strong>创建完整测试流程</strong>API 与 UI 测试一起编排</button><button class="suggestion" data-suggestion="分析项目 P100 的登录 API，并补充异常场景测试"><strong>分析 API 测试</strong>检查契约并补充异常场景</button><button class="suggestion" data-suggestion="检查项目 P100 登录页面的 UI 元素，并创建 UI 测试"><strong>检查页面元素</strong>基于真实页面创建 UI 测试</button><button class="suggestion" data-suggestion="汇总项目 P100 最近的测试执行结果"><strong>汇总执行结果</strong>从测试平台获取并分析数据</button></div>';
+        dom.messages.appendChild(empty);
+      }
+      function updateComposer() {
+        var running = Boolean(state.currentRun && ["running", "waiting_approval"].includes(state.currentRun.status));
+        dom.input.disabled = running;
+        dom.model.disabled = running;
+        dom.thinking.disabled = running;
+        dom.authorization.disabled = running;
+        dom.contextFields.querySelectorAll("input").forEach(function (input) { input.disabled = running; });
+        dom.send.hidden = running;
+        dom.stop.hidden = !running;
+        dom.send.disabled = !dom.input.value.trim() && !state.pendingFiles.length;
+        dom.input.style.height = "auto";
+        dom.input.style.height = Math.min(160, Math.max(44, dom.input.scrollHeight)) + "px";
+      }
+      function appendMessage(message) {
+        var session = activeSession();
+        session.messages.push(message);
+        if (message.role === "user") {
+          state.lastUserMessage = message.content;
+          if (session.title === "新对话") session.title = message.content.slice(0, 24) || "附件分析";
+        }
+        session.updatedAt = now().toISOString();
+        renderMessages();
+        renderSessions();
+        saveDemo();
+        scrollToBottom(true);
+        return message;
+      }
+      function updateMessageContent(message, content) {
+        message.content = content;
+        var node = dom.messages.querySelector('[data-message-id="' + message.id + '"] .message-content');
+        if (node) node.innerHTML = renderMarkdown(content);
+        saveDemo();
+        scrollToBottom();
+      }
+      function addSystemNote(content) { appendMessage({ id: uid("msg"), role: "system", content: content, createdAt: now().toISOString() }); }
+      function newSession() {
+        if (state.currentRun) stopRun();
+        var session = { id: uid("session"), title: "新对话", messages: [], updatedAt: now().toISOString() };
+        state.sessions.unshift(session);
+        state.activeSessionId = session.id;
+        renderSessions();
+        renderMessages();
+        saveDemo();
+        document.body.classList.remove("sidebar-open");
+        dom.input.focus();
+      }
+      function seedDemo() {
+        var sampleTools = [
+          { id: "tool-1", name: "power:api-create", summary: "创建登录 API 测试", status: "succeeded", duration: "1.2s", input: { "project-id": "P100", name: "登录接口", method: "POST", path: "/api/login" }, output: { id: "api-test-1001", cases: 5 } },
+          { id: "tool-2", name: "mcp:playwright/browser_snapshot", summary: "读取登录页面快照", status: "succeeded", duration: "2.4s", input: { url: "https://test.example.com/login" }, output: { elements: ["username", "password", "login-button"] } },
+          { id: "tool-3", name: "power:case-list-create", summary: "汇总创建测试流程", status: "succeeded", duration: "0.8s", input: { "project-id": "P100", "api-list": ["api-test-1001"], "ui-list": ["ui-login-form"] }, output: { id: "flow-P100-001", status: "active" } }
+        ];
+        var main = {
+          id: "demo-main", title: "登录测试流程", updatedAt: now().toISOString(), messages: [
+            { id: "demo-u1", role: "user", content: "为项目 P100 创建登录流程，包含 API 和 UI 测试。", createdAt: now().toISOString() },
+            { id: "demo-a1", role: "assistant", content: "我会先创建 API 测试，再识别登录页面的 UI 元素，最后汇总成完整测试流程。所有写操作都会经过权限校验。", createdAt: now().toISOString(), tools: sampleTools },
+            { id: "demo-a2", role: "assistant", content: "已完成登录测试流程创建。\n\n- **API 测试**：登录接口正向与异常场景\n- **UI 测试**：用户名、密码和登录按钮\n- **测试流程**：`flow-P100-001`\n\n共创建 1 个流程、1 个 API 用例和 3 个 UI 元素。", createdAt: now().toISOString(), artifacts: [{ id: "flow-P100-001", title: "登录测试流程", type: "测试流程 · P100", url: "" }] }
+          ]
+        };
+        var api = { id: "demo-api", title: "登录 API 异常场景", updatedAt: new Date(Date.now() - 3600000).toISOString(), messages: [
+          { id: "demo-u2", role: "user", content: "分析登录 API 的异常场景。", createdAt: new Date(Date.now() - 3600000).toISOString() },
+          { id: "demo-a3", role: "assistant", content: "已归纳密码错误、参数缺失、账号锁定和频率限制四类异常场景。", createdAt: new Date(Date.now() - 3500000).toISOString() }
+        ] };
+        var ui = { id: "demo-ui", title: "登录页面 UI 检查", updatedAt: new Date(Date.now() - 86400000).toISOString(), messages: [
+          { id: "demo-u3", role: "user", content: "检查登录页面元素。", createdAt: new Date(Date.now() - 86400000).toISOString() },
+          { id: "demo-a4", role: "assistant", content: "页面包含用户名、密码、登录按钮和忘记密码入口。", createdAt: new Date(Date.now() - 86300000).toISOString() }
+        ] };
+        state.sessions = [main, api, ui];
+        state.activeSessionId = main.id;
+        state.mode = "demo";
+        dom.demoBadge.hidden = false;
+        setConnection("online", "演示模式", "使用本地模拟事件");
+        renderSessions();
+        renderMessages();
+        saveDemo();
+      }
+      function restoreDemo() {
+        try {
+          var stored = JSON.parse(localStorage.getItem("super-agent-chat-demo") || "null");
+          if (stored && Array.isArray(stored.sessions) && stored.sessions.length) {
+            state.sessions = stored.sessions;
+            state.activeSessionId = stored.activeSessionId || stored.sessions[0].id;
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+      function delay(ms, signal) {
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(resolve, ms);
+          if (signal) signal.addEventListener("abort", function () { clearTimeout(timer); reject(new DOMException("Aborted", "AbortError")); }, { once: true });
+        });
+      }
+      async function streamDemoText(message, text, signal) {
+        var chunks = text.match(/.{1,8}/gs) || [text];
+        for (var i = 0; i < chunks.length; i += 1) {
+          if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+          updateMessageContent(message, message.content + chunks[i]);
+          await delay(28, signal);
+        }
+      }
+      function waitForApproval(approval, signal) {
+        return new Promise(function (resolve, reject) {
+          function cleanup() { signal.removeEventListener("abort", onAbort); }
+          function onAbort() { cleanup(); state.approvalResolvers.delete(approval.id); reject(new DOMException("Aborted", "AbortError")); }
+          state.approvalResolvers.set(approval.id, function (approved) { cleanup(); resolve(approved); });
+          signal.addEventListener("abort", onAbort, { once: true });
+        });
+      }
+      function setToolStatus(message, toolId, status, output, duration) {
+        var tool = message.tools.find(function (item) { return item.id === toolId; });
+        if (!tool) return;
+        tool.status = status;
+        if (output !== undefined) tool.output = output;
+        if (duration) tool.duration = duration;
+        renderMessages();
+      }
+      async function runDemo(text, files) {
+        var session = activeSession();
+        var runId = uid("run");
+        var controller = new AbortController();
+        var runSettings = { model: state.model, thinking: state.thinking, authorizationMode: state.authorizationMode, context: clone(state.context) };
+        state.abortController = controller;
+        state.currentRun = { id: runId, status: "running", settings: runSettings };
+        appendMessage({ id: uid("msg"), role: "user", content: text, attachments: files.map(function (file) { return { name: file.name, size: file.size }; }), createdAt: now().toISOString() });
+        var assistant = appendMessage({ id: uid("msg"), role: "assistant", content: "", status: "running", runSettings: runSettings, createdAt: now().toISOString(), tools: [] });
+        postToParent("super-agent:run-status", { runId: runId, status: "running", settings: publicRunSettings(runSettings) });
+        updateComposer();
+        try {
+          await streamDemoText(assistant, "我会先检查当前上下文，再按模块委派任务。创建和修改操作会按照所选授权模式处理。", controller.signal);
+          var needsUi = /ui|界面|页面|元素/i.test(text);
+          var writeIntent = /创建|修改|删除|更新|保存|发布|create|update|delete/i.test(text);
+          if (runSettings.authorizationMode === "read-only" && writeIntent) {
+            assistant.content += "\n\n当前授权模式为只读，已阻止写操作。请切换到受控工具或自动授权后重试。";
+            assistant.status = "failed";
+            state.currentRun.status = "failed";
+            addSystemNote("只读授权模式拒绝执行写工具。");
+            postToParent("super-agent:error", { runId: runId, code: "AUTHORIZATION_MODE_READ_ONLY", message: "只读模式禁止写操作" });
+            renderMessages();
+            finishRun();
+            return;
+          }
+          var apiTool = { id: uid("tool"), name: state.entryAgent === "ui-agent" ? "mcp:playwright/browser_snapshot" : "power:api-create", summary: state.entryAgent === "ui-agent" ? "读取页面结构" : "分析并创建 API 测试", status: "running", input: { "project-id": primaryContextValue() || "P100", requirement: text.slice(0, 80) } };
+          assistant.tools.push(apiTool);
+          renderMessages();
+          await delay(650, controller.signal);
+          setToolStatus(assistant, apiTool.id, "succeeded", { id: "api-test-" + Date.now().toString().slice(-4), status: "created" }, "0.7s");
+          if (needsUi || state.entryAgent === "ui-agent") {
+            var autoApproved = runSettings.authorizationMode === "auto-approved";
+            var uiTool = { id: uid("tool"), name: "power:ui-create", summary: "创建 UI 元素测试", status: autoApproved ? "running" : "waiting_approval", input: { "project-id": primaryContextValue() || "P100", name: "登录页面元素", "page-url": "https://test.example.com/login", selector: "[data-test=login-button]" } };
+            assistant.tools.push(uiTool);
+            if (!autoApproved) {
+              var contextField = state.contextSchema[0];
+              var contextText = contextField ? (contextField.label + " " + (primaryContextValue() || "未选择")) : "当前上下文";
+              assistant.approval = { id: uid("approval"), tool: "power:ui-create", status: "pending", reason: "将在" + contextText + "中创建 UI 元素测试。请确认目标页面和参数。" };
+              renderMessages();
+              postToParent("super-agent:approval", { runId: runId, approvalId: assistant.approval.id, tool: assistant.approval.tool, status: "pending" });
+              state.currentRun.status = "waiting_approval";
+              updateComposer();
+              var approved = await waitForApproval(assistant.approval, controller.signal);
+              assistant.approval.status = approved ? "approved" : "rejected";
+              postToParent("super-agent:approval", { runId: runId, approvalId: assistant.approval.id, status: assistant.approval.status });
+              if (!approved) {
+                setToolStatus(assistant, uiTool.id, "cancelled", { reason: "用户拒绝" }, "0.0s");
+                state.currentRun.status = "cancelled";
+                assistant.status = "cancelled";
+                addSystemNote("写操作已被拒绝，任务未继续执行。");
+                finishRun();
+                return;
+              }
+              state.currentRun.status = "running";
+            }
+            setToolStatus(assistant, uiTool.id, "running");
+            await delay(600, controller.signal);
+            setToolStatus(assistant, uiTool.id, "succeeded", { id: "ui-test-" + Date.now().toString().slice(-4), elements: 3 }, "0.6s");
+          }
+          var flowTool = { id: uid("tool"), name: "power:case-list-create", summary: "汇总测试流程", status: "running", input: { "project-id": primaryContextValue() || "P100", "api-list": ["api-test-1001"], "ui-list": needsUi ? ["ui-test-1001"] : [] } };
+          assistant.tools.push(flowTool);
+          renderMessages();
+          await delay(550, controller.signal);
+          var flowId = "flow-" + (primaryContextValue() || "P100") + "-" + Date.now().toString().slice(-3);
+          setToolStatus(assistant, flowTool.id, "succeeded", { id: flowId, status: "active" }, "0.6s");
+          await streamDemoText(assistant, "\n\n任务已完成。\n\n- 已创建 API 测试定义\n" + (needsUi ? "- 已创建 UI 元素测试\n" : "") + "- 已生成测试流程 `" + flowId + "`\n\n本次运行：" + settingsSummary(runSettings) + "。\n\n以上结果来自本次模拟工具调用。", controller.signal);
+          assistant.artifacts = [{ id: flowId, title: "测试流程 " + flowId, type: "演示产物", url: "" }];
+          state.currentRun.status = "succeeded";
+          assistant.status = "succeeded";
+          renderMessages();
+          postToParent("super-agent:run-status", { runId: runId, status: "succeeded", settings: publicRunSettings(runSettings), artifacts: assistant.artifacts });
+          finishRun();
+        } catch (error) {
+          if (error.name === "AbortError") {
+            assistant.tools.forEach(function (tool) { if (tool.status === "running") tool.status = "cancelled"; });
+            if (assistant.approval && assistant.approval.status === "pending") assistant.approval.status = "expired";
+            if (state.currentRun) state.currentRun.status = "cancelled";
+            assistant.status = "cancelled";
+            addSystemNote("任务已停止，已完成的外部操作不会自动回滚。");
+            postToParent("super-agent:run-status", { runId: runId, status: "cancelled" });
+            renderMessages();
+            finishRun();
+          } else {
+            if (state.currentRun) state.currentRun.status = "failed";
+            assistant.status = "failed";
+            addSystemNote("任务失败：" + error.message);
+            postToParent("super-agent:error", { runId: runId, code: "DEMO_FAILED", message: error.message });
+            renderMessages();
+            finishRun();
+          }
+        }
+      }
+      function finishRun() {
+        state.currentRun = null;
+        state.abortController = null;
+        saveDemo();
+        updateComposer();
+        scrollToBottom(true);
+        dom.input.focus();
+      }
+      function stopRun() {
+        if (!state.currentRun) return;
+        if (state.mode === "demo" && state.abortController) state.abortController.abort();
+        else if (state.api && state.currentRun.id) state.api.cancelRun(state.currentRun.id).catch(function () {});
+        if (state.currentRun) state.currentRun.status = "cancelled";
+        updateComposer();
+      }
+      async function decideApproval(approvalId, decision) {
+        var session = activeSession();
+        var message = session && session.messages.find(function (item) { return item.approval && item.approval.id === approvalId; });
+        if (!message) return;
+        if (state.mode === "demo") {
+          var resolver = state.approvalResolvers.get(approvalId);
+          if (resolver) resolver(decision === "approve");
+          return;
+        }
+        try {
+          await state.api.decideApproval(approvalId, decision, message.approval.actionHash);
+          message.approval.status = decision === "approve" ? "approved" : "rejected";
+          renderMessages();
+        } catch (error) {
+          toast(error.message || "审批提交失败", "error");
+        }
+      }
+      async function sendMessage() {
+        var text = dom.input.value.trim();
+        var files = state.pendingFiles.slice();
+        if ((!text && !files.length) || state.currentRun) return;
+        if (!activeSession()) newSession();
+        dom.input.value = "";
+        state.pendingFiles = [];
+        renderAttachments();
+        updateComposer();
+        document.body.classList.remove("sidebar-open");
+        if (state.mode === "demo") {
+          await runDemo(text || "请分析附件并给出下一步建议。", files);
+        } else {
+          await runReal(text || "请分析附件并给出下一步建议。", files);
+        }
+      }
+      function renderAttachments() {
+        dom.attachments.textContent = "";
+        state.pendingFiles.forEach(function (file, index) {
+          var chip = document.createElement("span");
+          chip.className = "attachment-chip";
+          chip.innerHTML = icons.paperclip + '<span class="attachment-name"></span><button type="button" aria-label="移除附件">×</button>';
+          chip.querySelector(".attachment-name").textContent = file.name + " · " + formatBytes(file.size);
+          chip.querySelector("button").addEventListener("click", function () { state.pendingFiles.splice(index, 1); renderAttachments(); updateComposer(); });
+          dom.attachments.appendChild(chip);
+        });
+      }
+      function postToParent(type, payload) {
+        if (!window.parent || window.parent === window) return;
+        window.parent.postMessage({ source: "super-agent-chat", version: 1, type: type, nonce: state.parentNonce || uid("chat"), payload: payload || {} }, state.parentOrigin || "*");
+      }
+      function applyContext(context) {
+        if (context && typeof context === "object") {
+          state.contextSchema.forEach(function (field) {
+            var value = context[field.id];
+            if (value == null) value = getPath(context, field.payloadKey);
+            if (value != null) setPath(state.context, field.payloadKey, String(value));
+          });
+          Object.keys(context).forEach(function (key) {
+            if (key !== "tenantId" && !state.contextSchema.some(function (field) { return field.id === key || field.payloadKey === key; })) {
+              if (getPath(state.context, key) == null) setPath(state.context, key, context[key]);
+            }
+          });
+          if (context.tenantId != null) state.context.tenantId = String(context.tenantId);
+        }
+        renderContextFields();
+        updateHeader();
+      }
+
+      function ApiClient(baseUrl, token) {
+        this.baseUrl = baseUrl.replace(/\/$/, "");
+        this.token = token || null;
+      }
+      ApiClient.prototype.request = function (path, options) {
+        options = options || {};
+        var headers = Object.assign({}, options.headers || {});
+        if (this.token) headers.Authorization = "Bearer " + this.token;
+        if (options.body && typeof options.body !== "string") {
+          headers["Content-Type"] = "application/json";
+          options.body = JSON.stringify(options.body);
+        }
+        return fetch(this.baseUrl + path, Object.assign({ credentials: "include" }, options, { headers: headers })).then(async function (response) {
+          var contentType = response.headers.get("content-type") || "";
+          if (!response.ok) {
+            var body = null;
+            try { body = await response.json(); } catch (_) {}
+            var error = new Error((body && body.error && body.error.message) || "请求失败（" + response.status + "）");
+            error.code = body && body.error && body.error.code;
+            error.status = response.status;
+            throw error;
+          }
+          if (contentType.indexOf("application/json") >= 0) return response.json();
+          return response;
+        });
+      };
+      ApiClient.prototype.bootstrap = function () { return this.request("/bootstrap"); };
+      ApiClient.prototype.exchangeToken = function (token) { return this.request("/embed-sessions/exchange", { method: "POST", body: { token: token } }); };
+      ApiClient.prototype.createSession = function (title) { return this.request("/sessions", { method: "POST", body: { title: title || "新对话" } }); };
+      ApiClient.prototype.loadMessages = function (sessionId) { return this.request("/sessions/" + encodeURIComponent(sessionId) + "/messages"); };
+      ApiClient.prototype.upload = function (file) {
+        var form = new FormData();
+        form.append("file", file);
+        return this.request("/attachments", { method: "POST", body: form, headers: {} });
+      };
+      ApiClient.prototype.cancelRun = function (runId) { return this.request("/runs/" + encodeURIComponent(runId) + "/cancel", { method: "POST" }); };
+      ApiClient.prototype.decideApproval = function (approvalId, decision, actionHash) {
+        return this.request("/approvals/" + encodeURIComponent(approvalId) + "/decision", { method: "POST", body: { decision: decision, actionHash: actionHash } });
+      };
+      ApiClient.prototype.getRun = function (runId) { return this.request("/runs/" + encodeURIComponent(runId)); };
+      ApiClient.prototype.parseEventStream = async function (response, onEvent, signal) {
+        if (!response.body || !response.body.getReader) throw new Error("当前浏览器不支持流式响应");
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder("utf-8");
+        var buffer = "";
+        while (true) {
+          if (signal && signal.aborted) { await reader.cancel(); throw new DOMException("Aborted", "AbortError"); }
+          var result = await reader.read();
+          if (result.done) break;
+          buffer += decoder.decode(result.value, { stream: true });
+          var parts = buffer.split(/\r?\n\r?\n/);
+          buffer = parts.pop();
+          parts.forEach(function (part) {
+            var eventName = "message";
+            var dataLines = [];
+            part.split(/\r?\n/).forEach(function (line) {
+              if (line.indexOf("event:") === 0) eventName = line.slice(6).trim();
+              if (line.indexOf("data:") === 0) dataLines.push(line.slice(5).trimStart());
+            });
+            if (!dataLines.length) return;
+            var data = dataLines.join("\n");
+            if (data === "[DONE]") return;
+            try {
+              var parsed = JSON.parse(data);
+              var payload = Object.assign({}, parsed, parsed.payload || {});
+              onEvent(Object.assign({ event: eventName }, parsed, { data: payload }));
+            } catch (_) {}
+          });
+        }
+      };
+      ApiClient.prototype.streamEvents = function (runId, after, onEvent, signal) {
+        var self = this;
+        return self.request("/runs/" + encodeURIComponent(runId) + "/events?after=" + (after || 0) + "&stream=true", { signal: signal }).then(function (response) {
+          return self.parseEventStream(response, onEvent, signal);
+        });
+      };
+      ApiClient.prototype.createRun = function (payload, onEvent, signal) {
+        var self = this;
+        return self.request("/runs", { method: "POST", body: payload, signal: signal }).then(function (response) {
+          if (response && response.runId) return self.streamEvents(response.runId, response.lastSequence || 0, onEvent, signal);
+          return self.parseEventStream(response, onEvent, signal);
+        });
+      };
+
+      function normalizeMessages(payload) {
+        var list = Array.isArray(payload) ? payload : payload && payload.messages ? payload.messages : [];
+        return list.map(function (message) {
+          return { id: message.id || uid("msg"), role: message.role, content: message.content || "", status: message.status, runSettings: message.runSettings || null, createdAt: message.createdAt || now().toISOString(), tools: message.tools || [], artifacts: message.artifacts || [], approval: message.approval || null, attachments: message.attachments || [] };
+        });
+      }
+      async function runReal(text, files) {
+        var controller = new AbortController();
+        var runSettings = { model: state.model, thinking: state.thinking, authorizationMode: state.authorizationMode, context: clone(state.context) };
+        state.abortController = controller;
+        var runId = uid("local-run");
+        state.currentRun = { id: runId, status: "running", lastSequence: 0, settings: runSettings };
+        appendMessage({ id: uid("msg"), role: "user", content: text, attachments: files.map(function (file) { return { name: file.name, size: file.size }; }), createdAt: now().toISOString() });
+        var assistant = appendMessage({ id: uid("msg"), role: "assistant", content: "", status: "running", runSettings: runSettings, createdAt: now().toISOString(), tools: [] });
+        postToParent("super-agent:run-status", { runId: runId, status: "running", settings: publicRunSettings(runSettings) });
+        updateComposer();
+        try {
+          var attachmentIds = [];
+          for (var i = 0; i < files.length; i += 1) {
+            var uploaded = await state.api.upload(files[i]);
+            attachmentIds.push(uploaded.id);
+          }
+          var terminal = false;
+          await state.api.createRun({
+            sessionId: state.activeSessionId,
+            entryAgent: state.entryAgent,
+            model: runSettings.model,
+            thinking: runSettings.thinking,
+            authorizationMode: runSettings.authorizationMode,
+            message: text,
+            context: runSettings.context,
+            attachmentIds: attachmentIds
+          }, function (event) {
+            var data = event.data || event;
+            if (typeof data.sequence === "number") state.currentRun.lastSequence = data.sequence;
+            if (event.event === "message.delta" || event.type === "message.delta") {
+              updateMessageContent(assistant, assistant.content + (data.delta || ""));
+            } else if (event.event === "tool.requested" || event.type === "tool.requested") {
+              assistant.tools.push({ id: data.toolCallId || uid("tool"), name: data.tool, summary: data.description || "等待执行", status: "requested", input: data.arguments || data.input || {} });
+              renderMessages();
+            } else if (event.event === "tool.started" || event.type === "tool.started") {
+              var started = assistant.tools.find(function (tool) { return tool.id === data.toolCallId; });
+              if (started) { started.status = "running"; started.summary = "执行中"; }
+              renderMessages();
+            } else if (event.event === "tool.completed" || event.type === "tool.completed" || event.event === "tool.failed" || event.type === "tool.failed") {
+              var updated = assistant.tools.find(function (tool) { return tool.id === data.toolCallId; });
+              if (updated) { updated.status = /failed/.test(event.event || event.type) ? "failed" : "succeeded"; updated.output = data.output || data.error; updated.summary = data.summary || updated.summary; }
+              renderMessages();
+            } else if (event.event === "tool.approval.requested" || event.type === "tool.approval.requested") {
+              assistant.approval = { id: data.approvalId, tool: data.tool, status: "pending", reason: data.reason, actionHash: data.actionHash };
+              state.currentRun.status = "waiting_approval";
+              postToParent("super-agent:approval", { runId: data.runId || runId, approvalId: data.approvalId, tool: data.tool, status: "pending" });
+              renderMessages();
+              updateComposer();
+            } else if (event.event === "artifact.created" || event.type === "artifact.created") {
+              assistant.artifacts = assistant.artifacts || [];
+              assistant.artifacts.push({ id: data.artifactId, title: data.title, type: data.type, url: data.url });
+              renderMessages();
+            } else if (event.event === "run.completed" || event.type === "run.completed" || event.event === "run.failed" || event.type === "run.failed" || event.event === "run.cancelled" || event.type === "run.cancelled" || event.event === "run.timed_out" || event.type === "run.timed_out") {
+              terminal = true;
+              state.currentRun.status = /completed/.test(event.event || event.type) ? "succeeded" : /cancelled/.test(event.event || event.type) ? "cancelled" : /timed_out/.test(event.event || event.type) ? "timed_out" : "failed";
+              assistant.status = state.currentRun.status;
+              postToParent("super-agent:run-status", { runId: data.runId || runId, status: state.currentRun.status, settings: publicRunSettings(runSettings) });
+            }
+          }, controller.signal);
+          if (!terminal && state.currentRun) {
+            var run = await state.api.getRun(state.currentRun.id);
+            if (run && run.status) state.currentRun.status = run.status;
+          }
+          renderMessages();
+          finishRun();
+        } catch (error) {
+          if (error.name === "AbortError") {
+            if (state.currentRun) state.currentRun.status = "cancelled";
+            assistant.status = "cancelled";
+          } else {
+            if (state.currentRun) state.currentRun.status = "failed";
+            assistant.status = "failed";
+            addSystemNote("连接失败：" + error.message);
+            postToParent("super-agent:error", { runId: runId, code: error.code || "CONNECTION_FAILED", message: error.message });
+          }
+          renderMessages();
+          finishRun();
+        }
+      }
+      function showConnectionError(error) {
+        state.mode = "error";
+        dom.demoBadge.hidden = true;
+        setConnection("offline", "连接失败", "请检查 API 地址和认证");
+        dom.messages.textContent = "";
+        var card = document.createElement("section");
+        card.className = "error-state";
+        card.innerHTML = icons.error + "<h2>无法连接 Agent 服务</h2><p></p><button class=\"soft-button\" id=\"openDemoButton\">打开演示模式</button>";
+        card.querySelector("p").textContent = error.message || "请确认后端已启动，并允许当前来源访问。";
+        card.querySelector("button").addEventListener("click", function () { state.mode = "demo"; seedDemo(); });
+        dom.messages.appendChild(card);
+      }
+      function applyServerCapabilities(bootstrap) {
+        if (bootstrap.initialization && typeof bootstrap.initialization === "object") {
+          state.config = mergeConfig(state.config, bootstrap.initialization);
+          state.contextSchema = state.config.initialization.context || [];
+        }
+        if (Array.isArray(bootstrap.models) && bootstrap.models.length) state.config.models = bootstrap.models;
+        if (Array.isArray(bootstrap.authorizationModes) && bootstrap.authorizationModes.length) state.config.authorizationModes = bootstrap.authorizationModes;
+        if (bootstrap.defaultModel && !modelInfo(state.model)) state.model = bootstrap.defaultModel;
+        if (bootstrap.defaultThinking && !((modelInfo(state.model) || {}).thinkingLevels || []).includes(state.thinking)) state.thinking = bootstrap.defaultThinking;
+        if (bootstrap.defaultAuthorizationMode && !authorizationInfo(state.authorizationMode)) state.authorizationMode = bootstrap.defaultAuthorizationMode;
+        normalizeRunSettings();
+        renderRunSettings();
+      }
+      async function connectReal() {
+        var config = window.SUPER_AGENT_CONFIG || {};
+        var baseUrl = config.apiBase || new URL("/api/super-agent/v1", window.location.href).href;
+        state.api = new ApiClient(baseUrl, state.token);
+        if (state.token) {
+          var exchanged = await state.api.exchangeToken(state.token);
+          if (exchanged && exchanged.token) { state.api.token = exchanged.token; state.token = exchanged.token; }
+        }
+        var bootstrap = await state.api.bootstrap();
+        applyServerCapabilities(bootstrap);
+        state.entryAgent = bootstrap.defaultEntryAgent || state.entryAgent;
+        applyContext(bootstrap.context || state.context);
+        var sessions = bootstrap.sessions || [];
+        if (!sessions.length) sessions = [await state.api.createSession("新对话")];
+        state.sessions = sessions;
+        state.activeSessionId = bootstrap.activeSessionId || sessions[0].id;
+        var messages = normalizeMessages(await state.api.loadMessages(state.activeSessionId));
+        activeSession().messages = messages;
+        state.mode = "real";
+        dom.demoBadge.hidden = true;
+        setConnection("online", "运行时就绪", bootstrap.agentCount ? bootstrap.agentCount + " 个 Agent 可用" : "已连接 Agent 服务");
+        renderSessions();
+        renderMessages();
+      }
+
+      dom.send.addEventListener("click", sendMessage);
+      dom.stop.addEventListener("click", stopRun);
+      dom.input.addEventListener("input", updateComposer);
+      dom.input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); sendMessage(); }
+      });
+      document.getElementById("newChatButton").addEventListener("click", newSession);
+      document.getElementById("menuButton").addEventListener("click", function () { document.body.classList.add("sidebar-open"); });
+      document.getElementById("sidebarScrim").addEventListener("click", function () { document.body.classList.remove("sidebar-open"); });
+      document.getElementById("themeButton").addEventListener("click", function () { setTheme(state.theme === "dark" ? "light" : "dark"); });
+      dom.settingsButton.addEventListener("click", function () {
+        var open = dom.settingsPanel.hidden;
+        dom.settingsPanel.hidden = !open;
+        dom.settingsButton.setAttribute("aria-expanded", String(open));
+      });
+      document.addEventListener("click", function (event) {
+        if (!event.target.closest(".settings-wrap")) {
+          dom.settingsPanel.hidden = true;
+          dom.settingsButton.setAttribute("aria-expanded", "false");
+        }
+      });
+      dom.model.addEventListener("change", function () { applyRuntimeSettings({ model: dom.model.value }); });
+      dom.thinking.addEventListener("change", function () { applyRuntimeSettings({ thinking: dom.thinking.value }); });
+      dom.authorization.addEventListener("change", function () { applyRuntimeSettings({ authorizationMode: dom.authorization.value }); });
+      dom.modeButton.addEventListener("click", function () {
+        dom.settingsPanel.hidden = false;
+        dom.settingsButton.setAttribute("aria-expanded", "true");
+        dom.authorization.focus();
+      });
+      dom.agent.addEventListener("change", function () { state.entryAgent = dom.agent.value; updateHeader(); toast("已切换入口 Agent：" + dom.agent.value); });
+      dom.attach.addEventListener("click", function () { dom.file.click(); });
+      dom.file.addEventListener("change", function () {
+        var selected = Array.from(dom.file.files || []);
+        var rejected = selected.filter(function (file) { return file.size > 10 * 1024 * 1024; });
+        if (rejected.length) toast("单个附件不能超过 10 MB", "error");
+        state.pendingFiles = state.pendingFiles.concat(selected.filter(function (file) { return file.size <= 10 * 1024 * 1024; }));
+        dom.file.value = "";
+        renderAttachments();
+        updateComposer();
+      });
+      document.getElementById("voiceButton").addEventListener("click", function () {
+        var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Recognition) { toast("当前浏览器不支持语音识别，可由宿主扩展接入。"); return; }
+        var recognition = new Recognition();
+        recognition.lang = "zh-CN";
+        recognition.interimResults = false;
+        recognition.onresult = function (event) { dom.input.value += event.results[0][0].transcript; updateComposer(); };
+        recognition.onerror = function () { toast("语音识别失败，请使用文字输入。", "error"); };
+        recognition.start();
+      });
+      dom.sessionList.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-session-id]");
+        if (!button || state.currentRun) return;
+        state.activeSessionId = button.dataset.sessionId;
+        renderSessions();
+        renderMessages();
+        document.body.classList.remove("sidebar-open");
+      });
+      dom.messages.addEventListener("click", function (event) {
+        var suggestion = event.target.closest("[data-suggestion]");
+        if (suggestion) { dom.input.value = suggestion.dataset.suggestion; updateComposer(); dom.input.focus(); return; }
+        var approval = event.target.closest("[data-approval]");
+        if (approval) { decideApproval(approval.closest("[data-approval-id]").dataset.approvalId, approval.dataset.approval); return; }
+        var action = event.target.closest("[data-action]");
+        if (!action) return;
+        var messageId = action.closest("[data-message-id]").dataset.messageId;
+        var session = activeSession();
+        var message = session && session.messages.find(function (item) { return item.id === messageId; });
+        if (!message) return;
+        if (action.dataset.action === "copy") {
+          if (navigator.clipboard) navigator.clipboard.writeText(message.content).then(function () { toast("回答已复制"); });
+          else toast("当前环境不支持剪贴板");
+        }
+        if (action.dataset.action === "retry") {
+          var userMessage = session.messages.filter(function (item) { return item.role === "user"; }).pop();
+          if (userMessage) { dom.input.value = userMessage.content; updateComposer(); sendMessage(); }
+        }
+      });
+      window.addEventListener("message", function (event) {
+        var data = event.data;
+        if (!data || data.source !== "super-agent-host" || data.version !== 1) return;
+        if (!state.parentOrigin) {
+          if (data.type !== "super-agent:init") return;
+          state.parentOrigin = event.origin;
+          state.parentNonce = data.nonce;
+        }
+        if (event.origin !== state.parentOrigin || data.nonce !== state.parentNonce) return;
+        if (data.type === "super-agent:init") {
+          if (data.payload.initialization && typeof data.payload.initialization === "object") {
+            state.config = mergeConfig(state.config, data.payload.initialization);
+            state.contextSchema = state.config.initialization.context || [];
+            state.contextSchema.forEach(function (field) {
+              if (field.default != null && getPath(state.context, field.payloadKey) == null) setPath(state.context, field.payloadKey, field.default);
+            });
+            normalizeRunSettings();
+            renderRunSettings();
+          }
+          applyContext(data.payload.context);
+          var incomingSettings = Object.assign({}, data.payload.settings || {});
+          if (data.payload.model !== undefined) incomingSettings.model = data.payload.model;
+          if (data.payload.thinking !== undefined) incomingSettings.thinking = data.payload.thinking;
+          if (data.payload.authorizationMode !== undefined) incomingSettings.authorizationMode = data.payload.authorizationMode;
+          if (data.payload.theme !== undefined) incomingSettings.theme = data.payload.theme;
+          applyRuntimeSettings(incomingSettings);
+          if (data.payload.entryAgent) state.entryAgent = data.payload.entryAgent;
+          updateHeader();
+        } else if (data.type === "super-agent:context") {
+          applyContext(data.payload.context || data.payload);
+          postToParent("super-agent:context", { context: clone(state.context) });
+        } else if (data.type === "super-agent:run-settings") {
+          applyRuntimeSettings(data.payload.settings || data.payload);
+          postToParent("super-agent:run-settings", { settings: publicRunSettings(state) });
+        } else if (data.type === "super-agent:theme") {
+          setTheme(data.payload.theme);
+        } else if (data.type === "super-agent:focus") {
+          dom.input.focus();
+        }
+      });
+
+      async function boot() {
+        var params = new URLSearchParams(window.location.search.replace(/^\?/, "") + "&" + window.location.hash.replace(/^#/, ""));
+        var token = params.get("token");
+        if (token) {
+          state.token = token;
+          try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
+        }
+        var config = window.SUPER_AGENT_CONFIG || {};
+        if (params.get("api-base")) config.apiBase = params.get("api-base");
+        applyInitialization(config, params);
+        state.entryAgent = config.entryAgent || "supervisor";
+        postToParent("super-agent:ready", { version: "1.0.0", capabilities: ["chat", "sse", "tools", "approvals", "artifacts", "attachments", "run-settings", "flexible-context"] });
+        var forceDemo = params.get("demo") === "1" || config.demo || window.location.protocol === "file:";
+        if (forceDemo) {
+          if (!restoreDemo()) seedDemo();
+          else { state.mode = "demo"; dom.demoBadge.hidden = false; setConnection("online", "演示模式", "使用本地模拟事件"); renderSessions(); renderMessages(); }
+        } else {
+          try { await connectReal(); }
+          catch (error) { showConnectionError(error); postToParent("super-agent:error", { code: error.code || "CONNECTION_FAILED", message: error.message }); }
+        }
+        updateComposer();
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+package top.keiskei.superagent.sdk.core;
+
+public enum RunStatus {
+    QUEUED, RUNNING, DISPATCHING, WAITING_APPROVAL, OUTCOME_UNKNOWN,
+    CANCEL_REQUESTED, SUCCEEDED, FAILED, CANCELLED, TIMED_OUT
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Super Agent 嵌入示例</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b100d; color: #e7efe9; font: 14px/1.6 Inter, system-ui, "Microsoft YaHei", sans-serif; }
+    header { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 1px solid #26372d; }
+    h1 { margin: 0; font-size: 18px; }
+    header p { margin: 0; color: #91a398; font-size: 12px; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; padding: 20px; }
+    .panel { border: 1px solid #26372d; border-radius: 14px; overflow: hidden; background: #101713; }
+    .toolbar { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid #26372d; }
+    button { min-height: 34px; padding: 0 12px; border: 1px solid #33443a; border-radius: 8px; background: #17231c; color: #e7efe9; cursor: pointer; }
+    button:hover { border-color: #56d889; }
+    #mountPoint { height: 640px; }
+    #eventLog { height: 640px; overflow: auto; padding: 12px; color: #91a398; font: 11px/1.6 Consolas, monospace; white-space: pre-wrap; }
+    .label { padding: 12px; border-bottom: 1px solid #26372d; color: #56d889; font-size: 12px; font-weight: 700; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; } #mountPoint, #eventLog { height: 480px; } header { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header><h1>宿主应用嵌入示例</h1><p>同一页面支持 iframe 区域嵌入和 SuperAgentChat.open() 自定义悬浮窗口。</p></header>
+  <main>
+    <section class="panel">
+      <div class="toolbar"><button id="openButton">打开自定义窗口</button><button id="contextButton">向 iframe 发送项目上下文</button><button id="settingsButton">切换运行设置</button></div>
+      <div id="mountPoint" aria-label="嵌入的 Agent 对话窗口"></div>
+    </section>
+    <aside class="panel"><div class="label">宿主收到的事件</div><div id="eventLog">等待 super-agent:ready ...</div></aside>
+  </main>
+  <script src="embed.js"></script>
+  <script>
+    var chatUrl = new URL("chat.html", location.href).href;
+    var log = document.getElementById("eventLog");
+    function record(detail) {
+      log.textContent += "\n[" + new Date().toLocaleTimeString("zh-CN") + "] " + detail.type + " " + JSON.stringify(detail.payload || {});
+      log.scrollTop = log.scrollHeight;
+    }
+    var embedded = SuperAgentChat.mount("#mountPoint", {
+      chatUrl: chatUrl,
+      demo: true,
+      context: { projectId: "P100" },
+      theme: "dark",
+      model: "default",
+      thinking: "high",
+      authorizationMode: "controlled",
+      onEvent: record
+    });
+    document.getElementById("openButton").addEventListener("click", function () {
+      SuperAgentChat.open({ chatUrl: chatUrl, demo: true, context: { projectId: "P200" }, theme: "dark", model: "deep", thinking: "high", authorizationMode: "read-only", onEvent: record });
+    });
+    document.getElementById("contextButton").addEventListener("click", function () {
+      embedded.post("super-agent:context", { context: { projectId: "P200" } });
+    });
+    document.getElementById("settingsButton").addEventListener("click", function () {
+      embedded.post("super-agent:run-settings", { settings: { model: "deep", thinking: "high", authorizationMode: "read-only" } });
+    });
+  </script>
+</body>
+</html>

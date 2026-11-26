@@ -1,0 +1,73 @@
+spring:
+  datasource:
+    url: ${SUPER_AGENT_DATABASE_URL}
+    username: ${SUPER_AGENT_DATABASE_USERNAME}
+    password: ${SUPER_AGENT_DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    validate-migration-naming: true
+
+super-agent:
+  models:
+    default:
+      provider: openai-compatible
+      source: environment
+      id: ${SUPER_AGENT_MODEL_ID}
+      base-url: ${SUPER_AGENT_MODEL_BASE_URL}
+      api-key:
+        provider: env
+        key: SUPER_AGENT_MODEL_API_KEY
+    fast:
+      extend: default
+      id: ${SUPER_AGENT_FAST_MODEL_ID}
+    deep:
+      extend: default
+      id: ${SUPER_AGENT_DEEP_MODEL_ID}
+  model-selection:
+    default: default
+    allow-request-override: false
+    options: [default, fast, deep]
+  thinking:
+    default: medium
+    allow-request-override: false
+    options: ["off", low, medium, high]
+  authorization:
+    default: controlled
+    allow-request-override: false
+    modes:
+      read-only:
+        description: 只允许只读工具
+      controlled:
+        description: 写操作需要审批
+  security:
+    permissions:
+      default: deny
+      rules:
+        - match:
+            tools: [agent:api-agent, agent:ui-agent]
+          effect: allow
+        - match:
+            tools: [power:api-create, power:ui-create, power:case-list-create]
+          effect: allow
+    network:
+      allow-hosts: ${SUPER_AGENT_ALLOWED_HOSTS}
+      allowed-ports: ${SUPER_AGENT_ALLOWED_PORTS:443}
+      deny-private-networks: true
+      allow-http: false
+      redirects: deny
+  storage:
+    type: jdbc
+    namespace: super_agent
+    initialize-schema: false
+  api:
+    public-base-url: ${SUPER_AGENT_PUBLIC_BASE_URL}
+    diagnostics-enabled: false
+    web:
+      strict-csp: true
+      allowed-origins: ${SUPER_AGENT_ALLOWED_ORIGINS}
+      artifact-signing-key:
+        provider: env
+        key: SUPER_AGENT_ARTIFACT_SIGNING_KEY
